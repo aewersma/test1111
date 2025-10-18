@@ -1,0 +1,13 @@
+### health
+GET http://localhost:5177/api/health
+
+### rank
+POST http://localhost:5177/api/rank
+Content-Type: application/json
+
+{
+  "safety": 20,
+  "walkability": 40,
+  "environment": 80,
+  "demographics": 10
+}
