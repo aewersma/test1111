@@ -4,7 +4,7 @@ services:
     image: postgis/postgis:16-3.4
     container_name: smartliving-db
     environment:
-      POSTGRES_USER: smartliving
+      POSTGRES_USER: smartlivingpostgres
       POSTGRES_PASSWORD: CCILAM2025!
       POSTGRES_DB: smartlivingdb
     ports: ["5432:5432"]

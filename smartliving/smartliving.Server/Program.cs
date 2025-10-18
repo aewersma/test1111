@@ -1,5 +1,3 @@
-
-
 using smartliving.Data;
 using smartliving.Client.Pages;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +5,8 @@ using smartliving.Components;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql.EntityFrameworkCore.PostgreSQL;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,12 +19,16 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddDbContext<AppDb>(o => o.UseInMemoryDatabase("smartliving-dev"));
+// builder.Services.AddDbContext<AppDb>(o => o.UseInMemoryDatabase("smartliving-dev"));
+builder.Services.AddDbContext<AppDb>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("PostDb"),
+        npgsqlOptions => npgsqlOptions.UseNetTopologySuite()
+    ));
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 var app = builder.Build();
-
-
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -53,7 +57,8 @@ app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(smartliving.Client._Imports).Assembly);
 
-using (var scope = app.Services.CreateScope())
+// InMemory seed data
+/*using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDb>();
     if (!db.Features.Any())
@@ -75,12 +80,29 @@ using (var scope = app.Services.CreateScope())
             Demographics = 80.0
         });
         await db.SaveChangesAsync();
-    };
+    }
+    ;
 }
+*/
+
+// Postgres Seed data
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    if (!await db.Features.AnyAsync())
+    {
+        db.Features.AddRange(
+            new Features { Geoid = "37067000100", SafetyScore = .82, WalkScore = .55, EnvironmentScore = .60, Demographics = .50 },
+            new Features { Geoid = "37067000200", SafetyScore = .60, WalkScore = .75, EnvironmentScore = .62, Demographics = .48 }
+        );
+        await db.SaveChangesAsync();
+    }
+}
+
 
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Ok(new { ok = true, ts = DateTime.UtcNow }));
-api.MapPost("/rank", async (Weights w, AppDb db) =>
+api.MapPost("/rank", async([FromBody] Weights w, [FromServices] AppDb db) =>
 {
     double sum = w.Safety + w.Walk + w.Environment + w.Demographics;
     if (sum <= 0) sum = 1;
