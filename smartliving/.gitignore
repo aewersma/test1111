@@ -1,0 +1,124 @@
+# -------------------------
+# OS junk
+# -------------------------
+.DS_Store
+Thumbs.db
+
+# -------------------------
+# IDEs / editors
+# -------------------------
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# VS Code
+# Keep recommended workspace files; ignore local clutter
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Rider / JetBrains
+.idea/
+*.iml
+
+# -------------------------
+# .NET build outputs
+# -------------------------
+bin/
+obj/
+[Bb]uild/
+[Ll]og/
+[TestResults]/
+*.VisualState.xml
+*.vsp
+*.vspx
+*.coverage
+*.coveragexml
+
+# -------------------------
+# NuGet
+# -------------------------
+# (Packages are restored; don’t check in)
+packages/
+*.nupkg
+project.lock.json
+*.nuget.props
+*.nuget.targets
+
+# -------------------------
+# Entity Framework / tooling
+# -------------------------
+# Keep Migrations folder! (don’t ignore it)
+# If you generate design-time files elsewhere:
+efbundle/
+*.dbmdl
+
+# -------------------------
+# Secrets & environment
+# -------------------------
+# Never commit real secrets. Use dotnet user-secrets or env vars.
+*.pfx
+*.snk
+*.key
+*.cer
+
+# Common env files
+.env
+.env.*
+!.env.example        # keep a template checked in
+
+# ASP.NET
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+
+# -------------------------
+# Node / tooling (if you add JS build steps)
+# -------------------------
+node_modules/
+.browserslistrc.cache
+npm-debug.log*
+yarn-error.log*
+pnpm-lock.yaml # (Optional: if you standardize on npm, ignore other lockfiles)
+
+# -------------------------
+# Frontend build artifacts
+# -------------------------
+dist/
+build/
+*.map
+
+# -------------------------
+# Coverage / analysis
+# -------------------------
+coverage/
+lcov.info
+
+# -------------------------
+# Docker / containers
+# -------------------------
+# Keep Dockerfile & compose tracked; ignore local volumes if you mount them
+**/.docker/
+*.pid
+*.seed
+
+# -------------------------
+# Data files (large/raw)
+# -------------------------
+# Don’t commit big raw datasets—store samples only.
+data/raw/
+data/intermediate/
+!data/README.md
+!data/.gitkeep
+
+# -------------------------
+# Misc caches / temp
+# -------------------------
+*.tmp
+*.temp
+.tmp/
+.cache/
