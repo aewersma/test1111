@@ -1,15 +1,23 @@
+
+
 using smartliving.Data;
 using smartliving.Client.Pages;
 using Microsoft.EntityFrameworkCore;
 using smartliving.Components;
-
-
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<AppDb>(o => o.UseInMemoryDatabase("smartliving-dev"));
 builder.Services.AddEndpointsApiExplorer();
@@ -34,9 +42,11 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseAuthorization();
 
 
 app.UseAntiforgery();
+app.MapControllers();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

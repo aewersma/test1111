@@ -39,6 +39,12 @@ obj/
 *.coverage
 *.coveragexml
 
+[Bb]in/
+[Oo]bj/
+**/bin/
+**/obj/
+
+
 # -------------------------
 # NuGet
 # -------------------------
