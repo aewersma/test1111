@@ -2,7 +2,7 @@
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.0.0
 MinimumVisualStudioVersion = 16.0.0.0
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "smartliving", "smartliving\smartliving.csproj", "{5331B4F6-1DB4-4034-A399-960589E19A90}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "smartliving.Server", "smartliving.Server\smartliving.csproj", "{5331B4F6-1DB4-4034-A399-960589E19A90}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "smartliving.Client", "smartliving.Client\smartliving.Client.csproj", "{BF158E79-2012-451C-8A36-393A1496405C}"
 EndProject
