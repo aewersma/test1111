@@ -7,8 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql.EntityFrameworkCore.PostgreSQL;
 using Microsoft.AspNetCore.Mvc;
+using DotNetEnv;
+using System.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
+Env.Load(); // Load environment variables from .env file
+builder.Configuration.AddEnvironmentVariables();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -28,6 +32,45 @@ builder.Services.AddDbContext<AppDb>(options =>
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+
+var aiBase = builder.Configuration["AI:BaseUrl"]?.Trim();
+var aiKey = builder.Configuration["AI:ApiKey"]?.Trim();
+
+// KronosSummarizer HTTP client pre configuration
+/*
+if (string.IsNullOrWhiteSpace(aiBase) || !Uri.IsWellFormedUriString(aiBase, UriKind.Absolute))
+{
+    // fall back to stub / log
+}
+
+builder.Services.AddHttpClient<KronosSummarizer>((sp, http) =>
+{
+    var cfg = sp.GetRequiredService<IConfiguration>();
+    http.BaseAddress = new Uri(aiBase!);
+    http.DefaultRequestHeaders.Authorization =
+        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", aiKey);
+    http.Timeout = TimeSpan.FromSeconds(30);
+});
+*/
+
+if (string.IsNullOrWhiteSpace(aiBase) || string.IsNullOrWhiteSpace(aiKey))
+{
+    //builder.Services.AddSingleton<KronosSummarizer, KronosSummarizerStub>();
+    Console.WriteLine("KronosSummarizer not configured - missing AI:BaseUrl or AI:ApiKey");
+}
+else
+{
+    builder.Services.AddHttpClient<KronosSummarizer>((sp, http) =>
+    {
+        http.BaseAddress = new Uri(aiBase);                 // <-- https://kronoslabs.org
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        http.DefaultRequestHeaders.Remove("Authorization"); // not used
+        http.DefaultRequestHeaders.Add("X-API-Key", aiKey); // <-- required by Kronos
+        http.Timeout = TimeSpan.FromSeconds(30);
+    });
+}
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -102,7 +145,34 @@ using (var scope = app.Services.CreateScope())
 
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Ok(new { ok = true, ts = DateTime.UtcNow }));
-api.MapPost("/rank", async([FromBody] Weights w, [FromServices] AppDb db) =>
+api.MapGet("/config-check", (IConfiguration cfg) => new
+{
+    postDb = cfg.GetConnectionString("PostDb")?.Substring(0, 30) + "...",
+    aiBase = cfg["AI:BaseUrl"],
+    hasKey = !string.IsNullOrWhiteSpace(cfg["AI:ApiKey"])
+});
+api.MapGet("/dns", () =>
+{
+    try
+    {
+        var entry = System.Net.Dns.GetHostEntry("kronoslabs.org");
+        return Results.Ok(new { addrs = entry.AddressList.Select(a => a.ToString()) });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem($"DNS failed: {ex.Message}");
+    }
+});
+api.MapPost("/debug/ai", async (KronosSummarizer ai, CancellationToken ct) =>
+{
+    var sample = new [] { new RankedArea("demo", 0.9, new[] { "Safety: 0.8", "Walk: 0.6"}) };
+    var s = await ai.SummarizeAsync(sample, new Weights(50, 30, 20, 0), ct);
+    return Results.Ok(new { summary = s });
+});
+
+
+
+api.MapPost("/rank", async ([FromBody] Weights w, [FromServices] AppDb db) =>
 {
     double sum = w.Safety + w.Walk + w.Environment + w.Demographics;
     if (sum <= 0) sum = 1;
@@ -127,9 +197,23 @@ api.MapPost("/rank", async([FromBody] Weights w, [FromServices] AppDb db) =>
     .OrderByDescending(r => r.Score)
     .Take(25);
 
-    return Results.Ok(ranked);
+    KronosSummarizer? summarizer = app.Services.GetService<KronosSummarizer>();
+
+    var items = ranked.ToList();
+    var summary = "";
+    if (summarizer != null)
+    {
+        summary = await summarizer.SummarizeAsync(items, w, CancellationToken.None);
+    } else
+    {
+        summary = "Summarization service not available.";
+    }
+    return Results.Ok(new {items, summary});
 
 });
+
+
+
 
 app.Run();
 public record Weights(
