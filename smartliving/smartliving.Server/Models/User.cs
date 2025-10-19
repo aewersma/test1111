@@ -1,5 +1,4 @@
-/* 
-Setting up the database
+/* Setting up the database
 1. Pull the repository.
 2. Configure the connection string in appsettings.Development.json
 3. Run migrations(make sure you have sql server express or localdb):
@@ -15,51 +14,48 @@ namespace smartliving.Models
     public class User
     {
         [Key]
-        public int Id { get; set; }
+        public int Id { get;
+set; }
 
         [Required]
-        [StringLength(50, ErrorMessage = "Username cannot exceed 50 characters.")]
-        public string Username { get; set; } = string.Empty;
+        [StringLength(100)]
+        public string Name { get;
+set; } = string.Empty;
 
         [Required]
         [EmailAddress(ErrorMessage = "Invalid email address.")]
-        public string Email { get; set; } = string.Empty;
+        public string Email { get;
+set; } = string.Empty;
 
         [Required]
-        public string PasswordHash { get; set; } = string.Empty;
+        public string PasswordHash { get; set;
+} = string.Empty;
 
-        // New fields
-        [Required]
-        [StringLength(100)]
-        public string Name { get; set; } = string.Empty;
-
-        [Range(0, 120, ErrorMessage = "Age must be between 0 and 120.")]
-        public int Age { get; set; }
-
-        public ICollection<FamilyMember> FamilyMembers { get; set; } = new List<FamilyMember>();
-        [StringLength(50)]
+        // --- NEW FIELDS TO MATCH REACT APP ---
+        public int HouseholdSize { get; set; } = 1;
+        public int Children { get; set; } = 0;
+        public string SchoolNeeds { get; set; } = string.Empty; // Storing as comma-separated string
+        public int Income { get; set; } = 75000;
+        public string Education { get; set; } = string.Empty;
         public string Gender { get; set; } = string.Empty;
+        public string Race { get; set; } = string.Empty; // Renamed from 'Ethnicity' for consistency
 
-        [StringLength(50)]
-        public string Race { get; set; } = string.Empty;
+        // Priorities
+        public int PrioritySafety { get; set; } = 5;
+        public int PriorityWalkability { get; set; } = 5;
+        public int PriorityFamilyFriendly { get; set; } = 5;
+        public int PriorityNightlife { get; set; } = 5;
+        public int PriorityQuiet { get; set; } = 5;
+
+        // --- REMOVING FIELDS NOT IN REACT APP ---
+        // public string Username { get; set; } = string.Empty;
+        // public int Age { get; set; }
+        // public ICollection<FamilyMember> FamilyMembers { get; set; } = new List<FamilyMember>();
     }
-     public class FamilyMember
-    {
-        [Key]
-        public int Id { get; set; }
 
-        [Required, StringLength(50)]
-        public string Name { get; set; } = string.Empty;
-
-        [Range(0, 120)]
-        public int Age { get; set; }
-
-        [StringLength(50)]
-        public string Gender { get; set; } = string.Empty;
-
-        // Foreign key
-        public int UserId { get; set; }
-        [ForeignKey("UserId")]
-        public User User { get; set; } = null!;
-    }
+    // --- REMOVING FamilyMember class, as React app uses simple integer counts ---
+    // public class FamilyMember
+    // {
+    //     ...
+    // }
 }
