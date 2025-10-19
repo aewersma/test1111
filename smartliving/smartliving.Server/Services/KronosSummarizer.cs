@@ -14,35 +14,48 @@ public class KronosSummarizer
         _cfg = cfg;
     }
 
+    // Load GEOIDs to names of places from CSV
+    private Dictionary<string, string> LoadGeoMappings()
+    {
+        var path = Path.Combine(Directory.GetCurrentDirectory(), "geo.csv");
+        var lines = File.ReadAllLines(path).Skip(1);
+        return lines.Select(line => line.Split(','))
+                   .ToDictionary(
+                       parts => parts[0], // geoid
+                       parts => $"{parts[1]}, {parts[2]}, {parts[5]}" // place_name, city, state_abbv
+                   );
+    }
+
+    // Summarize ranked areas using KronosLabs AI API
     public async Task<string> SummarizeAsync(IEnumerable<RankedArea> items, Weights w, CancellationToken ct = default)
     {
-        // Selecting top 10 items for summary context
+        var geoMappings = LoadGeoMappings();
+        
+        // Selecting top 10 items for summary context with place names
         var top = items.Take(10).Select(i => new
         {
             i.Geoid,
+            location = geoMappings.GetValueOrDefault(i.Geoid, "Unknown Location"),
             score = Math.Round(i.Score, 3),
             i.Reasons
         });
-        
-        var prompt = $@"
-            You are summarizing livability rankings for a non-technical user.
 
-            Weights (0–100):
+        var prompt = $@"
+            You are interpreting the results of a livability ranking for a user. 
+            Use the weights and top results to generate a concise summary and suggestion for where the user may want to live.
+            Each result includes the location name in the format 'neighborhood/area, city, state'.
+
+            Weights (importance out of 100):
             - Safety: {w.Safety}
             - Walkability: {w.Walk}
             - Environment: {w.Environment}
             - Demographics: {w.Demographics}
 
-            Top results (GEOID, score, reasons):
-            {JsonSerializer.Serialize(items.Take(5).Select(i => new { i.Geoid, score = Math.Round(i.Score, 3), i.Reasons }))}
+            Top Ranked Locations:
+            {JsonSerializer.Serialize(top, new JsonSerializerOptions { WriteIndented = true })}
 
-            Return JSON with this exact shape (no extra text):
-            {{
-            ""bullets"": [""..."",""...""],   // 3–5 helpful bullets, plain language
-            ""recommendation"": ""..."",      // 1–2 sentence suggestion
-            ""caveats"": [""...""]            // 0–2 short caveats/tradeoffs
-            }}
-            ";
+            Provide a natural summary focused on the actual locations (using their full names) and their key benefits.
+            Do not mention specific scores or numbers in your summary, just focus on plain language descriptions of the areas and their strengths.";
 
         var req = new
         {
@@ -52,7 +65,8 @@ public class KronosSummarizer
             tool = false,
         };
 
-        var path = $"/api/chat/hermes";
+        var path = $"/api/chat/hyperion";
+        // Troubleshooting non JSON response from Kronos
         using var resp = await _http.PostAsJsonAsync(path, req, ct);
         var status = (int)resp.StatusCode;
 
@@ -72,6 +86,7 @@ public class KronosSummarizer
             return text.Length > 600 ? text.Substring(0, 600) + "…" : text;
         }
 
+        // Parsing JSON response
         var json = await resp.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
 
         if (json.TryGetProperty("choices", out var choices) &&
@@ -82,6 +97,7 @@ public class KronosSummarizer
         {
             return content.GetString() ?? "Summary unavailable.";
         }
+
 
         if (json.TryGetProperty("output", out var output) && output.ValueKind == JsonValueKind.String)
             return output.GetString()!;
