@@ -136,7 +136,7 @@ using (var scope = app.Services.CreateScope())
     {
         db.Features.AddRange(
             new Features { Geoid = "37067000100", SafetyScore = .82, WalkScore = .55, EnvironmentScore = .60, Demographics = .50 },
-            new Features { Geoid = "37067000200", SafetyScore = .60, WalkScore = .75, EnvironmentScore = .62, Demographics = .48 }
+            new Features { Geoid = "36061000900", SafetyScore = .60, WalkScore = .75, EnvironmentScore = .62, Demographics = .48 }
         );
         await db.SaveChangesAsync();
     }
