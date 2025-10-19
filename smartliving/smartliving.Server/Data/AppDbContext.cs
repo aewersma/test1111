@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using smartliving.Models;
-
 namespace smartliving.Data
 {
     public class AppDbContext : DbContext
@@ -8,6 +7,10 @@ namespace smartliving.Data
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options) { }
 
-        public DbSet<User> Users { get; set; }
+        public DbSet<User> Users { get;
+set; }
+
+        // Removing this as it's no longer in User.cs
+        // public DbSet<FamilyMember> FamilyMember { get; set; } 
     }
 }

@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using smartliving.Models; // Added this line
 
 // KronosSummarizer: communicates with KronosLabs to generate summaries of calculated area scores
 public class KronosSummarizer
@@ -106,5 +107,3 @@ public class KronosSummarizer
         return json.ToString();
     }
 }
-
-
